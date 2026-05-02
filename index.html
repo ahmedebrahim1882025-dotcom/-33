@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>مزرعة الدواجن - السجل اليومي</title>
+<style>
+  position: fixed;
+  inset: 0;
+  background: #fff;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.8s ease;
+}
+.splash-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* --- التصميم الأساسي (محفوظ تماماً) --- */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  direction: rtl;
+  background: #f4f6f5;
+  min-height: 100vh;
+}
+
+.app { padding: 12px; max-width: 700px; margin: 0 auto; }
+
+.cover-container {
+  width: 100%;
+  height: 200px;
+  background: #1a6b3a;
+  border-radius: 12px;
+  margin-bottom: 14px;
+  overflow: hidden;
+  position: relative;
+  border: 1px solid #ddd;
+}
+.cover-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.header {
+  background: #1a6b3a;
+  color: white;
+  padding: 14px 16px;
+  border-radius: 12px;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.header-icon { font-size: 32px; }
+.header-title { font-size: 18px; font-weight: 600; }
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.stat-card {
+  background: #fff;
+  border-radius: 8px;
+  padding: 12px;
+  border: 1px solid #e0e0e0;
+  text-align: center;
+}
+.stat-label { font-size: 11px; color: #666; margin-bottom: 4px; }
+.stat-val { font-size: 22px; font-weight: 600; color: #222; }
+.stat-val.green { color: #1a6b3a; }
+.stat-val.red { color: #c0392b; }
+
+.add-btn {
+  width: 100%;
+  padding: 13px;
+  background: #1a6b3a;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.table-wrap {
+  background: #fff;
+  border-radius: 12px;
+  border: 1px solid #ddd;
+  overflow-x: auto;
+  margin-bottom: 14px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  min-width: 580px;
+}
+thead tr { background: #eaf4ee; }
+th { padding: 10px 8px; text-align: center; color: #1a6b3a; font-weight: 600; border-bottom: 1px solid #ddd; }
+td { padding: 9px 8px; text-align: center; border-bottom: 1px solid #f0f0f0; }
+
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 100; align-items: center; justify-content: center; padding: 16px; }
+.modal-overlay.open { display: flex; }
+.modal { background: #fff; border-radius: 14px; padding: 22px 18px; width: 100%; max-width: 400px; }
+.field-group { margin-bottom: 13px; }
+.field-group input { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px; }
+.save-btn { width: 100%; padding: 13px; background: #1a6b3a; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; }
+
+footer { text-align: center; font-size: 11px; color: #aaa; padding: 20px 0; }
+</style>
+</head>
+<body>
+
+<div id="splash-screen">
+  <img src="splash_screen.jpg" class="splash-img" alt="البداية">
+</div>
+
+<div class="app">
+  <div class="cover-container">
+    <img src="main_cover.jpg" class="cover-image" alt="الغلاف">
+  </div>
+
+  <div class="header">
+    <span class="header-icon">🐔</span>
+    <div class="header-title">مزرعة أبو أروى للدواجن</div>
+  </div>
+
+  <div class="summary-grid">
+    <div class="stat-card"><div class="stat-label">إجمالي النافق</div><div class="stat-val red" id="total-mort">0</div></div>
+    <div class="stat-card"><div class="stat-label">عدد السجلات</div><div class="stat-val green" id="total-records">0</div></div>
+    <div class="stat-card"><div class="stat-label">متوسط الحرارة</div><div class="stat-val" id="avg-temp">—</div></div>
+    <div class="stat-card"><div class="stat-label">إجمالي الأنابيب</div><div class="stat-val" id="total-tubes">0</div></div>
+  </div>
+
+  <button class="add-btn" onclick="openModal()">+ إضافة سجل جديد</button>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>اليوم</th><th>التاريخ</th><th>العمر</th><th>الحرارة</th><th>الأنابيب</th><th>النافق</th><th>ملاحظات</th><th>حذف</th></tr>
+      </thead>
+      <tbody id="records-body"></tbody>
+    </table>
+    <div id="empty-msg" style="text-align:center; padding:30px; color:#999; font-size:13px;">لا توجد سجلات بعد</div>
+  </div>
+
+  <footer>مزرعة الدواجن © 2025</footer>
+</div>
+
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal">
+    <h3 style="color:#1a6b3a; margin-bottom:15px;">➕ إضافة سجل جديد</h3>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+        <div class="field-group"><label style="font-size:12px;">اليوم</label><input type="text" id="f-day"></div>
+        <div class="field-group"><label style="font-size:12px;">التاريخ</label><input type="date" id="f-date"></div>
+        <div class="field-group"><label style="font-size:12px;">العمر</label><input type="number" id="f-age"></div>
+        <div class="field-group"><label style="font-size:12px;">الحرارة</label><input type="number" id="f-temp" step="0.1"></div>
+        <div class="field-group"><label style="font-size:12px;">الأنابيب</label><input type="number" id="f-tubes"></div>
+        <div class="field-group"><label style="font-size:12px;">النافق</label><input type="number" id="f-mort"></div>
+    </div>
+    <div class="field-group"><label style="font-size:12px;">الملاحظات</label><input type="text" id="f-notes"></div>
+    <button class="save-btn" onclick="saveRecord()">💾 حفظ السجل</button>
+    <button onclick="closeModal()" style="width:100%; background:none; border:none; margin-top:10px; color:#666; cursor:pointer;">إلغاء</button>
+  </div>
+</div>
+
+<script>
+// التحكم في شاشة البداية
+window.addEventListener('load', function() {
+    const splash = document.getElementById('splash-screen');
+    setTimeout(() => {
+        splash.style.opacity = '0';
+        setTimeout(() => {
+            splash.style.display = 'none';
+        }, 800);
+    }, 1500);
+});
+
+// المنطق البرمجي (ثابت كما هو)
+let records = JSON.parse(localStorage.getItem('poultry_records') || '[]');
+
+function openModal() { document.getElementById('modal-overlay').classList.add('open'); }
+function closeModal() { document.getElementById('modal-overlay').classList.remove('open'); }
+
+function saveRecord() {
+    const r = {
+        id: Date.now(),
+        day: document.getElementById('f-day').value || '—',
+        date: document.getElementById('f-date').value || '—',
+        age: document.getElementById('f-age').value || '0',
+        temp: document.getElementById('f-temp').value || '0',
+        tubes: document.getElementById('f-tubes').value || '0',
+        mort: document.getElementById('f-mort').value || '0',
+        notes: document.getElementById('f-notes').value || ''
+    };
+    records.unshift(r);
+    localStorage.setItem('poultry_records', JSON.stringify(records));
+    renderTable();
+    closeModal();
+}
+
+function renderTable() {
+    const tbody = document.getElementById('records-body');
+    const empty = document.getElementById('empty-msg');
+    tbody.innerHTML = '';
+    
+    let totalMort = 0, totalTubes = 0, totalTemp = 0, count = 0;
+    
+    records.forEach(r => {
+        totalMort += parseInt(r.mort);
+        totalTubes += parseInt(r.tubes);
+        if(parseFloat(r.temp) > 0) { totalTemp += parseFloat(r.temp); count++; }
+        
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td>${r.day}</td>
+            <td>${r.date}</td>
+            <td>${r.age} يوم</td>
+            <td style="color:#1565c0; font-weight:bold;">${r.temp}°</td>
+            <td>${r.tubes}</td>
+            <td style="color:#c0392b; font-weight:bold;">${r.mort}</td>
+            <td style="font-size:11px;">${r.notes}</td>
+            <td><button onclick="deleteRec(${r.id})" style="border:none; background:none; cursor:pointer;">🗑</button></td>
+        `;
+        tbody.appendChild(tr);
+    });
+    
+    document.getElementById('total-mort').textContent = totalMort;
+    document.getElementById('total-records').textContent = records.length;
+    document.getElementById('total-tubes').textContent = totalTubes;
+    document.getElementById('avg-temp').textContent = count > 0 ? (totalTemp / count).toFixed(1) + '°' : '—';
+    empty.style.display = records.length ? 'none' : 'block';
+}
+
+function deleteRec(id) {
+    if(confirm('هل أنت متأكد من الحذف؟')) {
+        records = records.filter(r => r.id !== id);
+        localStorage.setItem('poultry_records', JSON.stringify(records));
+        renderTable();
+    }
+}
+
+renderTable();
+</script>
+
+</body>
+</html>
